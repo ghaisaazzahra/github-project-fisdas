@@ -94,3 +94,40 @@ while True:
             print("Gaya gesek =", round(gesek, 2), "N")
             print("Percepatan =", round(a, 2), "m/s2")
             print("Kecepatan akhir =", round(a * T, 2), "m/s")
+            print("Jarak =", round(0.5 * a * T * T, 2), "m")
+            judul = "HUKUM II: F total = m x a"
+
+        arena(judul)
+        benda2.hideturtle()
+        benda1.showturtle()
+        waktu = 0
+        langkah = max(0.05, T / 150)
+        while True:
+            jarak = v0 * waktu + 0.5 * a * waktu * waktu
+            v = v0 + a * waktu
+            nabrak = jarak >= 100
+            if nabrak:
+                jarak = 100
+                v = 0
+            benda1.goto(-320 + jarak * skala, 0)
+            info.clear()
+            tulis(info, 110, f"t = {waktu:.2f} s   v = {v:.2f} m/s   s = {jarak:.2f} m")
+            turtle.update()
+            if nabrak or waktu >= T:
+                break
+            time.sleep(0.05)
+            waktu = min(T, waktu + langkah)
+
+        if nabrak:
+            tulis(info, -80, "Menabrak dinding! Dinding memberi gaya sehingga benda berhenti")
+
+    elif pilih == "3":
+        m1 = angka("Massa benda A (kg): ", False)
+        m2 = angka("Massa benda B (kg): ", False)
+        F = angka("Gaya dorong (N): ", False)
+        td = angka("Lama dorongan (s): ", False)
+        a1 = F / m1
+        a2 = F / m2
+        print("Gaya pada A =", -F, "N, gaya pada B =", F, "N")
+        print("Kecepatan A =", round(a1 * td, 2), "m/s ke kiri")
+        print("Kecepatan B =", round(a2 * td, 2), "m/s ke kanan")
