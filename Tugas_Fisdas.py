@@ -61,3 +61,36 @@ while True:
     print("3. Hukum III (aksi-reaksi)")
     print("0. Keluar")
     pilih = input("Pilih: ")
+
+    if pilih == "0":
+        break
+
+    if pilih == "1" or pilih == "2":
+        if pilih == "1":
+            v0 = angka("Kecepatan awal (m/s): ", True)
+            mu = angka("Koefisien gesek (0 = licin): ", True)
+            a = -mu * g
+            if v0 == 0:
+                a = 0
+                T = 3
+                print("Benda diam tetap diam")
+            elif mu == 0:
+                T = 100 / v0
+                print("Kecepatan tetap", v0, "m/s sampai ada gaya dari dinding")
+            else:
+                T = v0 / (mu * g)
+                print("Perlambatan =", round(-a, 2), "m/s2")
+                print("Waktu berhenti =", round(T, 2), "s")
+                print("Jarak berhenti =", round(v0 * v0 / (2 * -a), 2), "m")
+            judul = "HUKUM I: benda mempertahankan keadaannya"
+        else:
+            m = angka("Massa (kg): ", False)
+            F = angka("Gaya dorong (N): ", True)
+            mu = angka("Koefisien gesek: ", True)
+            T = angka("Lama didorong (s): ", False)
+            v0 = 0
+            gesek = min(F, mu * m * g)
+            a = (F - gesek) / m
+            print("Gaya gesek =", round(gesek, 2), "N")
+            print("Percepatan =", round(a, 2), "m/s2")
+            print("Kecepatan akhir =", round(a * T, 2), "m/s")
