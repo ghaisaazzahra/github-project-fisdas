@@ -131,3 +131,30 @@ while True:
         print("Gaya pada A =", -F, "N, gaya pada B =", F, "N")
         print("Kecepatan A =", round(a1 * td, 2), "m/s ke kiri")
         print("Kecepatan B =", round(a2 * td, 2), "m/s ke kanan")
+
+        arena("HUKUM III: gaya aksi = gaya reaksi")
+        benda1.showturtle()
+        benda2.showturtle()
+        for i in range(201):
+            waktu = i * (td + 5) / 200
+            dorong = min(waktu, td)
+            sisa = waktu - dorong
+            s1 = 0.5 * a1 * dorong * dorong + a1 * dorong * sisa
+            s2 = 0.5 * a2 * dorong * dorong + a2 * dorong * sisa
+            benda1.goto(-20 - min(s1 * skala, 300), 0)
+            benda2.goto(20 + min(s2 * skala, 300), 0)
+            info.clear()
+            if waktu <= td:
+                tulis(info, 110, "<== REAKSI    saling dorong    AKSI ==>")
+            else:
+                tulis(info, 110, f"A: {m1} kg (biru)     B: {m2} kg (oranye)")
+            turtle.update()
+            time.sleep(0.03)
+    else:
+        print("Pilihan tidak ada")
+        continue
+
+    input("Tekan Enter untuk kembali ke menu...")
+    info.clear()
+
+turtle.bye()
