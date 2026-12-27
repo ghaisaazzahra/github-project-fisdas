@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Hukum Newton</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef4f8;--card:#fff;--ink:#14283a;--line:#9fb4c4;--accent:#1457d9}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b26;--card:#182838;--ink:#e8f0f6;--line:#47627a;--accent:#6ea1ff}}
+body{margin:0 auto;max-width:820px;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:1.6rem}
+button,input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true],#main{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.baris{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+input{width:140px;cursor:text}
+canvas{width:100%;background:var(--card);border-radius:8px}
+#hasil{line-height:1.6;white-space:pre-line}
+</style>
+</head>
+<body>
+<h1>Simulasi Hukum Newton</h1>
+<div class="baris" id="menu"></div>
+<div class="baris" id="form"></div>
+<div class="baris"><button id="main">Mulai</button><button id="jeda">Jeda</button></div>
+<canvas id="c" width="800" height="300"></canvas>
+<p id="hasil" aria-live="polite"></p>
+
+<script>
+const g = 9.8, skala = 6.4;
+const $ = id => document.getElementById(id);
+const ctx = $("c").getContext("2d");
+// [nama, label, nilai awal, boleh nol]
+const HUKUM = [
+  {nama:"Hukum I", judul:"HUKUM I: benda mempertahankan keadaannya",
+   isi:[["v0","Kecepatan awal (m/s)",20,1],["mu","Koefisien gesek",0.3,1]]},
+  {nama:"Hukum II", judul:"HUKUM II: F total = m x a",
+   isi:[["m","Massa (kg)",10],["F","Gaya dorong (N)",50,1],["mu","Koefisien gesek",0.2,1],["T","Lama didorong (s)",5]]},
+  {nama:"Hukum III", judul:"HUKUM III: gaya aksi = gaya reaksi",
+   isi:[["m1","Massa A (kg)",10],["m2","Massa B (kg)",20],["F","Gaya dorong (N)",100],["td","Lama dorongan (s)",1]]}
+];
+let pilih = 0, sim = null, t = 0, jeda = false, lalu = 0;
+
+function pilihHukum(i){
+  pilih = i; sim = null; t = 0;
+  [...$("menu").children].forEach((b,j) => b.setAttribute("aria-pressed", i===j));
+  $("form").innerHTML = HUKUM[i].isi.map(([n,l,v]) =>
+    `<label>${l}<input id="${n}" inputmode="decimal" value="${v}"></label>`).join("");
+  $("hasil").textContent = "Isi angka, lalu tekan Mulai.";
+  gambar();
+}
+
+function mulai(){
+  const d = {};
+  for (const [n,l,,nol] of HUKUM[pilih].isi){
+    const x = Number($(n).value.trim().replace(",", "."));
+    if (!$(n).value.trim() || !isFinite(x) || x < 0 || (x === 0 && !nol)){
+      $("hasil").textContent = `${l}: masukkan angka ${nol ? "0 atau lebih" : "lebih dari 0"}.`;
+      return;
+    }
+    d[n] = x;
+  }
+  let teks;
+  if (pilih === 0){
+    d.a = d.v0 === 0 ? 0 : -d.mu * g;
+    if (d.v0 === 0){ d.T = 3; teks = "Benda diam tetap diam"; }
+    else if (d.mu === 0){ d.T = 100 / d.v0; teks = `Kecepatan tetap ${d.v0} m/s sampai ada gaya dari dinding`; }
+    else {
+      d.T = d.v0 / (d.mu * g);
+      teks = `Perlambatan = ${(-d.a).toFixed(2)} m/s²\nWaktu berhenti = ${d.T.toFixed(2)} s\nJarak berhenti = ${(d.v0*d.v0/(-2*d.a)).toFixed(2)} m`;
+    }
+  } else if (pilih === 1){
+    const gesek = Math.min(d.F, d.mu * d.m * g);
+    d.v0 = 0; d.a = (d.F - gesek) / d.m;
+    teks = `Gaya gesek = ${gesek.toFixed(2)} N\nPercepatan = ${d.a.toFixed(2)} m/s²\nKecepatan akhir = ${(d.a*d.T).toFixed(2)} m/s\nJarak = ${(0.5*d.a*d.T*d.T).toFixed(2)} m`;
+  } else {
+    d.a1 = d.F / d.m1; d.a2 = d.F / d.m2; d.T = d.td + 5;
+    teks = `Gaya pada A = ${-d.F} N, gaya pada B = ${d.F} N\nKecepatan A = ${(d.a1*d.td).toFixed(2)} m/s ke kiri\nKecepatan B = ${(d.a2*d.td).toFixed(2)} m/s ke kanan`;
+  }
+  sim = d; t = 0; jeda = false; $("jeda").textContent = "Jeda";
+  $("hasil").textContent = teks;
+}
+
+// koordinat sama seperti turtle: (0,0) di tengah, y ke atas
+const X = x => 400 + x, Y = y => 190 - y;
+function tulis(y, teks){ ctx.fillText(teks, 400, Y(y)); }
+function benda(x, warna, bulat){
+  ctx.fillStyle = warna; ctx.beginPath();
+  if (bulat) ctx.arc(X(x), Y(0), 20, 0, 7); else ctx.rect(X(x)-20, Y(0)-20, 40, 40);
+  ctx.fill();
+}
+
+function gambar(){
+  const ink = getComputedStyle(document.body).color;
+  ctx.clearRect(0,0,800,300);
+  ctx.fillStyle = "#8b4a2b";
+  ctx.fillRect(X(-352), Y(80), 12, 106); ctx.fillRect(X(340), Y(80), 12, 106);
+  ctx.fillStyle = "gray"; ctx.fillRect(X(-346), Y(-20), 692, 12);
+  ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.font = "bold 18px system-ui";
+  tulis(150, HUKUM[pilih].judul);
+
+  if (pilih < 2){
+    let s = 0, v = sim ? sim.v0 : 0, nabrak = false;
+    if (sim){
+      s = sim.v0*t + 0.5*sim.a*t*t; v = sim.v0 + sim.a*t;
+      if (s >= 100){ s = 100; v = 0; nabrak = true; }
+    }
+    tulis(110, `t = ${t.toFixed(2)} s   v = ${v.toFixed(2)} m/s   s = ${s.toFixed(2)} m`);
+    if (nabrak) tulis(-70, "Menabrak dinding! Dinding memberi gaya sehingga benda berhenti");
+    benda(-320 + s*skala, "#1457d9");
+  } else {
+    let s1 = 0, s2 = 0;
+    if (sim){
+      const p = Math.min(t, sim.td), sisa = t - p;
+      s1 = 0.5*sim.a1*p*p + sim.a1*p*sisa;
+      s2 = 0.5*sim.a2*p*p + sim.a2*p*sisa;
+      tulis(110, t <= sim.td ? "<== REAKSI    saling dorong    AKSI ==>" : `A: ${sim.m1} kg (biru)     B: ${sim.m2} kg (oranye)`);
+    }
+    benda(-20 - Math.min(s1*skala, 300), "#1457d9");
+    benda(20 + Math.min(s2*skala, 300), "orange", true);
+  }
+}
+
+function putar(kini){
+  const dt = Math.min((kini - lalu) / 1000, 0.1); lalu = kini;
+  if (sim && !jeda){
+    const tabrak = pilih < 2 && sim.v0*t + 0.5*sim.a*t*t >= 100;
+    // seperti versi Python: simulasi panjang dipercepat
+    if (!tabrak) t = Math.min(sim.T, t + dt * Math.max(1, sim.T / 7.5));
+  }
+  gambar();
+  requestAnimationFrame(putar);
+}
+
+HUKUM.forEach((h,i) => {
+  const b = document.createElement("button");
+  b.textContent = h.nama; b.onclick = () => pilihHukum(i);
+  $("menu").appendChild(b);
+});
+$("main").onclick = mulai;
+$("jeda").onclick = () => { jeda = !jeda; $("jeda").textContent = jeda ? "Lanjut" : "Jeda"; };
+pilihHukum(0);
+requestAnimationFrame(putar);
+</script>
+</body>
+</html>
